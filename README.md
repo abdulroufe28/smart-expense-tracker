@@ -2,6 +2,8 @@
 
 Paisa is a lightweight, responsive expense tracker for recording income and expenses, reviewing spending, and keeping a monthly budget. It runs in the browser with no account or backend.
 
+**Live app:** [Open Paisa](https://paisa-expense-tracker-ashy.vercel.app/)
+
 ## Features
 
 - Record income and expenses with a description, category, date, amount, and currency.
@@ -34,7 +36,7 @@ New users see INR by default; a saved currency preference is retained. The app u
 
 ## Contributing
 
-Bug reports and suggestions are welcome. In the app, select **Report a bug** or **Send feedback** to open a prefilled email in your device's configured mail app, addressed to [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com). The app does not send email automatically; you review and send it from your mail provider. You can also open an issue or submit a pull request with a focused change.
+Bug reports and suggestions are welcome. In the app, select **Report a bug** or **Send feedback** to open a prefilled message addressed to [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com). On mobile it opens your configured mail app; on desktop it opens Gmail compose. The app does not send email automatically; you review and send the message yourself. You can also open an issue or submit a pull request with a focused change.
 
 ## License
 

@@ -969,6 +969,23 @@
     });
   }
 
+  function configureEmailLinks() {
+    const useMobileMailApp = window.matchMedia("(max-width: 900px)").matches;
+    document.querySelectorAll("[data-mobile-href]").forEach((link) => {
+      const desktopHref = link.dataset.desktopHref || link.href;
+      link.dataset.desktopHref = desktopHref;
+      link.href = useMobileMailApp ? link.dataset.mobileHref : desktopHref;
+
+      if (useMobileMailApp) {
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+      } else {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+    });
+  }
+
   /* ---------------------------------------------------------------------
      Event wiring
      --------------------------------------------------------------------- */
@@ -1033,9 +1050,13 @@
       link.addEventListener("click", closeSidebar);
     });
     window.addEventListener("scroll", updateActiveNavigation, { passive: true });
-    window.addEventListener("resize", updateActiveNavigation);
+    window.addEventListener("resize", () => {
+      updateActiveNavigation();
+      configureEmailLinks();
+    });
     window.addEventListener("hashchange", updateActiveNavigation);
     updateActiveNavigation();
+    configureEmailLinks();
 
     // Escape key closes any open overlay
     document.addEventListener("keydown", (e) => {
