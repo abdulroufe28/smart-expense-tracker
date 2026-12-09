@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paisa · Personal finance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Mobile top bar -->
+  <header class="mobile-bar">
+    <button class="icon-btn" id="menuToggle" aria-label="Open menu">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="mobile-brand">
+      <span class="brand-mark">P</span>
+      <span>Paisa</span>
+    </div>
+    <button class="icon-btn" id="mobileAddBtn" aria-label="Add transaction">
+      <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark">P</span>
+        <div>
+          <p class="brand-name">Paisa</p>
+          <p class="brand-sub">Personal finance</p>
+        </div>
+      </div>
+
+      <nav class="side-nav">
+        <a href="#dashboard" class="side-link is-active" data-nav="dashboard">
+          <svg viewBox="0 0 24 24" width="18" height="18"><rect x="3" y="3" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="12" width="7" height="9" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="16" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>
+          Overview
+        </a>
+        <a href="#transactions" class="side-link" data-nav="transactions">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Transactions
+        </a>
+        <a href="#insights" class="side-link" data-nav="insights">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 19V9M11 19V4M18 19v-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Insights
+        </a>
+        <a href="#budget" class="side-link" data-nav="budget">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 19V5m0 14h16M8 15v-4m4 4V7m4 8v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Budgets
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-primary btn-block" id="sidebarAddBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          New transaction
+        </button>
+        <p class="sidebar-note">Your records stay in this browser. Export a copy whenever you need one.</p>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+
+    <!-- Main content -->
+    <main class="main">
+
+      <section id="dashboard" class="section">
+        <div class="section-heading">
+          <div>
+            <h1>Overview</h1>
+            <p class="section-sub" id="todayLabel">Here's where your money stands today.</p>
+          </div>
+          <div class="dashboard-actions">
+          <label class="currency-view-control" for="displayCurrencySelect">
+            View currency
+            <select id="displayCurrencySelect">
+              <option value="USD">USD</option>
+              <option value="INR">INR</option>
+            </select>
+          </label>
+          <button class="btn btn-primary desktop-only" id="desktopAddBtn">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            New transaction
+          </button>
+          </div>
+        </div>
+
+        <!-- Stat cards -->
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Available balance</span>
+              <span class="stat-icon stat-icon--balance">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M3 10h18M6 6h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6"/></svg>
+              </span>
+            </div>
+            <p class="stat-value" id="totalBalance">$0.00</p>
+            <p class="stat-meta" id="balanceMeta">Income minus expenses</p>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Total income</span>
+              <span class="stat-icon stat-icon--income">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 19V5M6 11l6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+            <p class="stat-value" id="totalIncome">$0.00</p>
+            <p class="stat-meta" id="incomeMeta">0 income entries</p>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Total expenses</span>
+              <span class="stat-icon stat-icon--expense">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+            <p class="stat-value" id="totalExpenses">$0.00</p>
+            <p class="stat-meta" id="expenseMeta">0 expense entries</p>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Transactions</span>
+              <span class="stat-icon stat-icon--count">
+                <svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </span>
+            </div>
+            <p class="stat-value" id="totalCount">0</p>
+            <p class="stat-meta" id="totalCountMeta">USD records</p>
+          </div>
+        </div>
+
+        <!-- Insights row -->
+        <div class="insight-grid" id="insights">
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Spending by category</h2>
+              <p class="panel-sub">Expenses in the selected currency</p>
+            </div>
+            <div id="categoryBreakdown" class="category-list"></div>
+            <p class="empty-inline" id="categoryEmpty" hidden>No expenses in this currency yet.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-heading">
+              <h2>Monthly overview</h2>
+              <p class="panel-sub">Income vs. expenses, last 6 months</p>
+            </div>
+            <div id="monthlyChart" class="monthly-chart"></div>
+            <p class="empty-inline" id="monthlyEmpty" hidden>Nothing to chart in this currency yet.</p>
+            <div class="chart-legend">
+              <span><span class="legend-dot" style="background:#15803d"></span>Income</span>
+              <span><span class="legend-dot" style="background:#c2410c"></span>Expenses</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="budget" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Monthly budgets</h2>
+            <p class="section-sub">Track spending against a limit in the selected currency.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="budgetOverview" class="budget-overview"></div>
+          <form id="budgetForm" class="budget-form">
+            <div class="field">
+              <label id="budgetInputLabel" for="budgetInput">USD monthly limit</label>
+              <input type="number" id="budgetInput" min="0" step="0.01" placeholder="No limit" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save budgets</button>
+          </form>
+          <p class="panel-sub budget-note">Spending is based on this calendar month's expenses in the selected currency. Leave the limit blank to track without a budget.</p>
+        </div>
+      </section>
+
+      <!-- Transactions -->
+      <section id="transactions" class="section">
+        <div class="section-heading">
+          <div>
+            <h2>Transactions</h2>
+            <p class="section-sub">Search, filter and manage every entry</p>
+          </div>
+          <div class="heading-actions">
+            <button type="button" class="btn btn-secondary" id="exportCsvBtn" disabled>Export CSV</button>
+            <button type="button" class="btn btn-secondary" id="exportJsonBtn" disabled>Download backup</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="toolbar">
+            <div class="search-field">
+              <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input type="text" id="searchInput" placeholder="Search description or category" />
+            </div>
+
+            <select id="typeFilter" class="select-field">
+              <option value="all">All types</option>
+              <option value="income">Income only</option>
+              <option value="expense">Expense only</option>
+            </select>
+
+            <select id="currencyFilter" class="select-field">
+              <option value="all">All currencies</option>
+              <option value="USD">USD only</option>
+              <option value="INR">INR only</option>
+            </select>
+
+            <select id="categoryFilter" class="select-field">
+              <option value="all">All categories</option>
+            </select>
+
+            <select id="sortSelect" class="select-field">
+              <option value="date-desc">Newest first</option>
+              <option value="date-asc">Oldest first</option>
+              <option value="amount-desc">Amount: high to low</option>
+              <option value="amount-asc">Amount: low to high</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table class="tx-table" id="txTable">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Type</th>
+                  <th class="align-right">Amount</th>
+                  <th class="align-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+
+            <div class="tx-cards" id="txCards"></div>
+
+            <div class="empty-state" id="emptyState" hidden>
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 6h16M4 12h10M4 18h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+              <h3>No transactions yet</h3>
+              <p>Add your first income or expense to start building your picture.</p>
+              <button class="btn btn-primary" id="emptyAddBtn">Add a transaction</button>
+            </div>
+
+            <div class="empty-state" id="noResultsState" hidden>
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" width="28" height="28"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+              <h3>No matching transactions</h3>
+              <p>Try a different search term or reset your filters.</p>
+              <button class="btn btn-secondary" id="resetFiltersBtn">Reset filters</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Add transaction modal -->
+  <div class="modal-scrim" id="modalScrim">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle">New transaction</h2>
+        <button class="icon-btn" id="closeModalBtn" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <form id="txForm" class="tx-form" novalidate>
+        <div class="type-toggle">
+          <button type="button" class="type-btn is-active" data-type="expense" id="expenseTypeBtn">
+            Expense
+          </button>
+          <button type="button" class="type-btn" data-type="income" id="incomeTypeBtn">
+            Income
+          </button>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="amountInput">Amount</label>
+            <div class="amount-field">
+              <span id="currencySymbol">$</span>
+              <input type="number" id="amountInput" step="0.01" min="0.01" placeholder="0.00" />
+            </div>
+            <span class="field-error" id="amountError"></span>
+          </div>
+
+          <div class="field">
+            <label for="currencySelect">Currency</label>
+            <select id="currencySelect">
+              <option value="USD">US dollar (USD)</option>
+              <option value="INR">Indian rupee (INR)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="dateInput">Date</label>
+            <input type="date" id="dateInput" />
+            <span class="field-error" id="dateError"></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="categorySelect">Category</label>
+          <select id="categorySelect"></select>
+          <span class="field-error" id="categoryError"></span>
+        </div>
+
+        <div class="field">
+          <label for="descriptionInput">Description</label>
+          <input type="text" id="descriptionInput" placeholder="e.g. Weekly grocery run" maxlength="80" />
+          <span class="field-error" id="descriptionError"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="submitBtn">Add transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete confirmation -->
+  <div class="modal-scrim" id="confirmScrim">
+    <div class="modal modal-small" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h2 id="confirmTitle">Delete transaction?</h2>
+      </div>
+      <p class="confirm-text">This will permanently remove <strong id="confirmDescription">this entry</strong> from your records. This can't be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
