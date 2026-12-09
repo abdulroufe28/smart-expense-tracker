@@ -32,7 +32,7 @@ Transactions and monthly budgets are saved in the current browser's local storag
 
 ## Contributing
 
-Bug reports and improvements are welcome. Open an issue to describe a problem or submit a pull request with a focused change.
+Bug reports and improvements are welcome. In the app, select **Report a bug** to open an email with prompts for the problem, reproduction steps, and browser/device details. You can also email [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com), open an issue, or submit a pull request with a focused change.
 
 ## License
 
