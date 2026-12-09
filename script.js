@@ -192,12 +192,13 @@
   }
 
   function loadDisplayCurrency() {
+    selectedCurrency = "INR";
     try {
       const saved = localStorage.getItem(DISPLAY_CURRENCY_KEY);
       if (saved && CURRENCIES.includes(saved)) selectedCurrency = saved;
     } catch (err) {
       console.error("Could not read the display currency preference:", err);
-      showToast("Currency preference could not be read; showing USD.");
+      showToast("Currency preference could not be read; showing INR.");
     }
     els.displayCurrencySelect.value = selectedCurrency;
     els.currencyFilter.value = selectedCurrency;

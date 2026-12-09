@@ -30,9 +30,11 @@ No dependencies or build step are required.
 
 Transactions and monthly budgets are saved in the current browser's local storage. They are not uploaded or synchronized, so they are available only in that browser and on that device. Use the export buttons to keep a copy of transaction records. Older transactions without a currency field are treated as USD.
 
+New users see INR by default; a saved currency preference is retained. The app uses Vercel Web Analytics for aggregated website traffic estimates. Analytics do not receive transaction or budget data. See [Privacy & Terms](privacy.html) for storage, access, analytics, and email details. Traffic statistics are available to the project owner in the private Vercel dashboard.
+
 ## Contributing
 
-Bug reports and improvements are welcome. In the app, select **Report a bug** to open a prefilled Gmail compose window addressed to [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com), with prompts for the problem, reproduction steps, and browser/device details. You can also open an issue or submit a pull request with a focused change.
+Bug reports and suggestions are welcome. In the app, select **Report a bug** or **Send feedback** to open a prefilled Gmail compose window addressed to [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com). The app does not send email automatically; you review and send it from your mail provider. You can also open an issue or submit a pull request with a focused change.
 
 ## License
 
