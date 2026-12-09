@@ -157,6 +157,8 @@
       (value.type === "income" || value.type === "expense") &&
       typeof value.description === "string" &&
       Number.isFinite(value.amount) &&
+      value.amount >= 0 &&
+      Number.isSafeInteger(toCents(value.amount)) &&
       typeof value.date === "string" &&
       typeof value.category === "string" &&
       (value.currency === undefined || CURRENCIES.includes(value.currency)) &&
@@ -173,7 +175,9 @@
           !saved ||
           typeof saved !== "object" ||
           !CURRENCIES.every((currency) =>
-            Number.isFinite(saved[currency]) && saved[currency] >= 0
+            Number.isFinite(saved[currency]) &&
+            saved[currency] >= 0 &&
+            Number.isSafeInteger(toCents(saved[currency]))
           )
         ) {
           throw new Error("Saved monthly budgets have an unexpected format.");
@@ -228,8 +232,19 @@
     return transaction.currency || "USD";
   }
 
+  function toCents(amount) {
+    return Math.round(amount * 100);
+  }
+
   function formatMoney(amount, currency) {
     return currencyFormatters[currency].format(amount);
+  }
+
+  function toISODate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   }
 
   function formatDate(isoDate) {
@@ -272,8 +287,8 @@
 
   function calculateStats(list) {
     const byCurrency = {
-      USD: { income: 0, expense: 0, count: 0, incomeCount: 0, expenseCount: 0 },
-      INR: { income: 0, expense: 0, count: 0, incomeCount: 0, expenseCount: 0 },
+      USD: { incomeCents: 0, expenseCents: 0, count: 0, incomeCount: 0, expenseCount: 0 },
+      INR: { incomeCents: 0, expenseCents: 0, count: 0, incomeCount: 0, expenseCount: 0 },
     };
     let incomeCount = 0;
     let expenseCount = 0;
@@ -282,14 +297,21 @@
       const totals = byCurrency[getCurrency(t)];
       totals.count += 1;
       if (t.type === "income") {
-        totals.income += t.amount;
+        totals.incomeCents += toCents(t.amount);
         totals.incomeCount += 1;
         incomeCount += 1;
       } else {
-        totals.expense += t.amount;
+        totals.expenseCents += toCents(t.amount);
         totals.expenseCount += 1;
         expenseCount += 1;
       }
+    });
+
+    CURRENCIES.forEach((currency) => {
+      const totals = byCurrency[currency];
+      totals.income = totals.incomeCents / 100;
+      totals.expense = totals.expenseCents / 100;
+      totals.balanceCents = totals.incomeCents - totals.expenseCents;
     });
 
     return {
@@ -308,14 +330,17 @@
       if (t.type !== "expense") return;
       const currency = getCurrency(t);
       if (!totals[t.category]) totals[t.category] = { USD: 0, INR: 0 };
-      totals[t.category][currency] += t.amount;
-      grandTotals[currency] += t.amount;
+      totals[t.category][currency] += toCents(t.amount);
+      grandTotals[currency] += toCents(t.amount);
     });
 
     return Object.keys(totals)
       .map((categoryId) => ({
         categoryId,
-        totals: totals[categoryId],
+        totals: {
+          USD: totals[categoryId].USD / 100,
+          INR: totals[categoryId].INR / 100,
+        },
         percentages: {
           USD: grandTotals.USD > 0 ? (totals[categoryId].USD / grandTotals.USD) * 100 : 0,
           INR: grandTotals.INR > 0 ? (totals[categoryId].INR / grandTotals.INR) * 100 : 0,
@@ -348,8 +373,15 @@
       const bucket = months.find((mo) => mo.key === key);
       if (!bucket) return;
       const currency = getCurrency(t);
-      if (t.type === "income") bucket[currency].income += t.amount;
-      else bucket[currency].expense += t.amount;
+      if (t.type === "income") bucket[currency].income += toCents(t.amount);
+      else bucket[currency].expense += toCents(t.amount);
+    });
+
+    months.forEach((month) => {
+      CURRENCIES.forEach((currency) => {
+        month[currency].income /= 100;
+        month[currency].expense /= 100;
+      });
     });
 
     return months;
@@ -402,9 +434,9 @@
   function renderStats() {
     const stats = calculateStats(transactions);
     const totals = stats.byCurrency[selectedCurrency];
-    const balance = totals.income - totals.expense;
+    const balance = totals.balanceCents / 100;
     els.totalBalance.textContent = formatMoney(balance, selectedCurrency);
-    els.totalBalance.classList.toggle("is-negative", balance < 0);
+    els.totalBalance.classList.toggle("is-negative", totals.balanceCents < 0);
     els.balanceMeta.textContent =
       totals.count === 0 ? `No ${selectedCurrency} activity yet` : "Income minus expenses";
     els.totalIncome.textContent = formatMoney(totals.income, selectedCurrency);
@@ -506,15 +538,18 @@
 
   function getCurrentMonthExpenses() {
     const now = new Date();
-    const spent = { USD: 0, INR: 0 };
+    const spentCents = { USD: 0, INR: 0 };
     transactions.forEach((transaction) => {
       if (transaction.type !== "expense") return;
       const [year, month] = transaction.date.split("-").map(Number);
       if (year === now.getFullYear() && month === now.getMonth() + 1) {
-        spent[getCurrency(transaction)] += transaction.amount;
+        spentCents[getCurrency(transaction)] += toCents(transaction.amount);
       }
     });
-    return spent;
+    return {
+      USD: spentCents.USD / 100,
+      INR: spentCents.INR / 100,
+    };
   }
 
   function renderBudget() {
@@ -522,8 +557,10 @@
     const currency = selectedCurrency;
     const limit = monthlyBudgets[currency];
     const amount = spent[currency];
-    const percent = limit > 0 ? (amount / limit) * 100 : 0;
-    const overBy = Math.max(0, Math.round((amount - limit) * 100) / 100);
+    const limitCents = toCents(limit);
+    const amountCents = toCents(amount);
+    const percent = limitCents > 0 ? (amountCents / limitCents) * 100 : 0;
+    const overBy = Math.max(0, amountCents - limitCents) / 100;
     const status =
       limit === 0
         ? "No monthly limit set."
@@ -665,7 +702,7 @@
     clearFormErrors();
     setFormType("expense");
     updateCurrencySymbol();
-    els.dateInput.value = new Date().toISOString().slice(0, 10);
+    els.dateInput.value = toISODate(new Date());
     els.modalScrim.classList.add("is-open");
     setTimeout(() => els.amountInput.focus(), 50);
   }
@@ -712,8 +749,9 @@
       isValid = false;
     }
 
-    if (!Number.isFinite(data.amount) || data.amount <= 0) {
-      els.amountError.textContent = "Enter an amount greater than zero.";
+    const amountCents = toCents(data.amount);
+    if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
+      els.amountError.textContent = "Enter a valid amount of at least 0.01.";
       els.amountInput.classList.add("has-error");
       els.amountInput.parentElement.classList.add("has-error");
       isValid = false;
@@ -757,7 +795,7 @@
       id: generateId(),
       createdAt: Date.now(),
       ...data,
-      amount: Math.round(data.amount * 100) / 100,
+      amount: toCents(data.amount) / 100,
     };
 
     const nextTransactions = [...transactions, transaction];
@@ -779,14 +817,15 @@
     if (!els.budgetForm.reportValidity()) return;
 
     const amount = Number(els.budgetInput.value || 0);
-    if (!Number.isFinite(amount)) {
-      showToast("Enter a valid monthly limit.");
+    const amountCents = toCents(amount);
+    if (!Number.isSafeInteger(amountCents)) {
+      showToast("Enter a supported monthly limit.");
       return;
     }
 
     const nextBudgets = {
       ...monthlyBudgets,
-      [selectedCurrency]: Math.round(amount * 100) / 100,
+      [selectedCurrency]: amountCents / 100,
     };
     try {
       localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(nextBudgets));
@@ -859,7 +898,7 @@
   }
 
   function exportJsonBackup() {
-    const date = new Date().toISOString().slice(0, 10);
+    const date = toISODate(new Date());
     downloadFile(
       JSON.stringify(transactions, null, 2),
       "application/json",
@@ -882,7 +921,7 @@
       )
     )];
     const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-    const date = new Date().toISOString().slice(0, 10);
+    const date = toISODate(new Date());
     downloadFile(csv, "text/csv;charset=utf-8", `paisa-transactions-${date}.csv`);
     showToast("Transaction report downloaded.");
   }
