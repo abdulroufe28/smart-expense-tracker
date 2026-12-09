@@ -941,6 +941,34 @@
     els.sidebarScrim.classList.remove("is-open");
   }
 
+  function updateActiveNavigation() {
+    const links = Array.from(document.querySelectorAll(".side-nav [data-nav]"));
+    const activationPoint = Math.min(window.innerHeight * 0.35, 280);
+    let activeLink = links[0];
+    let activeTop = -Infinity;
+
+    links.forEach((link) => {
+      const target = document.getElementById(link.dataset.nav);
+      if (!target) return;
+
+      const top = target.getBoundingClientRect().top;
+      if (top <= activationPoint && top > activeTop) {
+        activeLink = link;
+        activeTop = top;
+      }
+    });
+
+    links.forEach((link) => {
+      const isActive = link === activeLink;
+      link.classList.toggle("is-active", isActive);
+      if (isActive) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
   /* ---------------------------------------------------------------------
      Event wiring
      --------------------------------------------------------------------- */
@@ -1004,6 +1032,10 @@
     document.querySelectorAll(".side-link").forEach((link) => {
       link.addEventListener("click", closeSidebar);
     });
+    window.addEventListener("scroll", updateActiveNavigation, { passive: true });
+    window.addEventListener("resize", updateActiveNavigation);
+    window.addEventListener("hashchange", updateActiveNavigation);
+    updateActiveNavigation();
 
     // Escape key closes any open overlay
     document.addEventListener("keydown", (e) => {

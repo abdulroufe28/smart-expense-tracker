@@ -34,7 +34,7 @@ New users see INR by default; a saved currency preference is retained. The app u
 
 ## Contributing
 
-Bug reports and suggestions are welcome. In the app, select **Report a bug** or **Send feedback** to open a prefilled Gmail compose window addressed to [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com). The app does not send email automatically; you review and send it from your mail provider. You can also open an issue or submit a pull request with a focused change.
+Bug reports and suggestions are welcome. In the app, select **Report a bug** or **Send feedback** to open a prefilled email in your device's configured mail app, addressed to [smartexpensetrackeradmin@gmail.com](mailto:smartexpensetrackeradmin@gmail.com). The app does not send email automatically; you review and send it from your mail provider. You can also open an issue or submit a pull request with a focused change.
 
 ## License
 
