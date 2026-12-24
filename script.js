@@ -233,6 +233,10 @@
   function applyTheme(theme) {
     const isDark = theme === "dark";
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    const themeMeta = document.getElementById("themeColorMeta");
+    if (themeMeta) {
+      themeMeta.setAttribute("content", isDark ? "#090e1a" : "#0f766e");
+    }
     if (els.themeToggleLabel) {
       els.themeToggleLabel.textContent = isDark ? "Light mode" : "Dark mode";
     }

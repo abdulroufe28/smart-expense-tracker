@@ -8,10 +8,10 @@ Paisa is a lightweight, responsive expense tracker for recording income and expe
 
 - Record income and expenses with a description, category, date, amount, and currency.
 - Record transactions in USD or INR. Each transaction keeps its own currency; the app does not convert between currencies.
-- Switch the dashboard between USD and INR. The balance is calculated as income minus expenses in the selected currency.
+- Switch the dashboard between USD and INR and toggle between **All time** and **This month** views. The balance is calculated as income minus expenses in the selected currency.
 - Review category spending and the last six months of income and expenses for the selected currency.
 - Set a monthly spending limit and see progress and near-limit or over-budget notices.
-- Search, filter, sort, edit, and delete transactions.
+- Search, filter (by type, currency, category, and date range), sort, edit, and delete transactions with one-click **Undo**.
 - Export transaction records as CSV or download/import an exact JSON transaction backup.
 - Switch between light and dark themes.
 - Use the responsive interface on desktop and mobile.
@@ -41,4 +41,4 @@ Bug reports and suggestions are welcome. In the app, select **Report a bug** or 
 
 ## License
 
-No license has been specified for this project.
+This project is licensed under the [MIT License](LICENSE).
