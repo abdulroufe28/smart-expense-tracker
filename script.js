@@ -13,6 +13,7 @@
   const STORAGE_KEY = "ledger.transactions.v1";
   const BUDGET_STORAGE_KEY = "paisa.monthlyBudgets.v1";
   const DISPLAY_CURRENCY_KEY = "paisa.displayCurrency.v1";
+  const THEME_STORAGE_KEY = "paisa.theme.v1";
   const CURRENCIES = ["USD", "INR"];
 
   const CATEGORIES = [
@@ -43,6 +44,7 @@
   let selectedCurrency = "USD";
   let storageReady = false;
   let pendingDeleteId = null;
+  let editingId = null;
   let currentFormType = "expense";
 
   /* ---------------------------------------------------------------------
@@ -59,7 +61,11 @@
     expenseMeta: document.getElementById("expenseMeta"),
     totalCount: document.getElementById("totalCount"),
     totalCountMeta: document.getElementById("totalCountMeta"),
-    displayCurrencySelect: document.getElementById("displayCurrencySelect"),
+    currencyInrBtn: document.getElementById("currencyInrBtn"),
+    currencyUsdBtn: document.getElementById("currencyUsdBtn"),
+    themeToggleBtn: document.getElementById("themeToggleBtn"),
+    themeToggleLabel: document.getElementById("themeToggleLabel"),
+    mobileThemeBtn: document.getElementById("mobileThemeBtn"),
 
     // insights
     categoryBreakdown: document.getElementById("categoryBreakdown"),
@@ -85,6 +91,8 @@
     emptyState: document.getElementById("emptyState"),
     noResultsState: document.getElementById("noResultsState"),
     resetFiltersBtn: document.getElementById("resetFiltersBtn"),
+    importJsonBtn: document.getElementById("importJsonBtn"),
+    importJsonInput: document.getElementById("importJsonInput"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     exportJsonBtn: document.getElementById("exportJsonBtn"),
 
@@ -96,6 +104,7 @@
 
     // modal
     modalScrim: document.getElementById("modalScrim"),
+    modalTitle: document.getElementById("modalTitle"),
     closeModalBtn: document.getElementById("closeModalBtn"),
     cancelBtn: document.getElementById("cancelBtn"),
     txForm: document.getElementById("txForm"),
@@ -200,8 +209,49 @@
       console.error("Could not read the display currency preference:", err);
       showToast("Currency preference could not be read; showing INR.");
     }
-    els.displayCurrencySelect.value = selectedCurrency;
+    syncCurrencyButtons();
     els.currencyFilter.value = selectedCurrency;
+  }
+
+  function syncCurrencyButtons() {
+    els.currencyInrBtn.classList.toggle("is-active", selectedCurrency === "INR");
+    els.currencyUsdBtn.classList.toggle("is-active", selectedCurrency === "USD");
+    els.currencyInrBtn.setAttribute("aria-pressed", String(selectedCurrency === "INR"));
+    els.currencyUsdBtn.setAttribute("aria-pressed", String(selectedCurrency === "USD"));
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    if (els.themeToggleLabel) {
+      els.themeToggleLabel.textContent = isDark ? "Light mode" : "Dark mode";
+    }
+  }
+
+  function loadTheme() {
+    let theme = "light";
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "dark" || saved === "light") {
+        theme = saved;
+      } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        theme = "dark";
+      }
+    } catch (err) {
+      console.error("Could not read theme preference:", err);
+    }
+    applyTheme(theme);
+  }
+
+  function toggleTheme() {
+    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    const next = current === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, next);
+    } catch (err) {
+      console.error("Could not save theme preference:", err);
+    }
   }
 
   function updateBudgetInput() {
@@ -478,6 +528,7 @@
                 <span class="category-dot" style="background:${category.color}"></span>
                 ${category.label}
               </span>
+              <span class="category-pct">${Math.round(row.percentages[selectedCurrency])}%</span>
             </div>
             <div class="category-amount-row">
               <span class="category-amount">${formatMoney(row.totals[selectedCurrency], selectedCurrency)}</span>
@@ -562,6 +613,7 @@
     const amountCents = toCents(amount);
     const percent = limitCents > 0 ? (amountCents / limitCents) * 100 : 0;
     const overBy = Math.max(0, amountCents - limitCents) / 100;
+    const remaining = Math.max(0, limitCents - amountCents) / 100;
     const status =
       limit === 0
         ? "No monthly limit set."
@@ -570,8 +622,8 @@
           : percent >= 100
             ? "Monthly limit reached."
             : percent >= 80
-              ? `${percent.toFixed(0)}% used — getting close to your limit.`
-              : `${percent.toFixed(0)}% of your monthly limit used.`;
+              ? `${percent.toFixed(0)}% used — ${formatMoney(remaining, currency)} left.`
+              : `${percent.toFixed(0)}% used — ${formatMoney(remaining, currency)} remaining.`;
     const fillClass =
       overBy > 0 || percent >= 100
         ? "is-over-budget"
@@ -615,9 +667,14 @@
         </td>
         <td class="align-right tx-amount tx-amount--${t.type}">${sign} ${formatMoney(t.amount, getCurrency(t))}</td>
         <td class="align-right">
-          <button class="delete-btn" data-delete-id="${t.id}" aria-label="Delete transaction">
-            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="tx-actions">
+            <button class="row-action-btn edit-btn" data-edit-id="${t.id}" aria-label="Edit transaction" title="Edit">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+            <button class="row-action-btn delete-btn" data-delete-id="${t.id}" aria-label="Delete transaction" title="Delete">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -643,9 +700,14 @@
             </span>
             <span class="type-badge type-badge--${t.type}">${t.type === "income" ? "Income" : "Expense"}</span>
           </div>
-          <button class="delete-btn" data-delete-id="${t.id}" aria-label="Delete transaction">
-            <svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <div class="tx-actions">
+            <button class="row-action-btn edit-btn" data-edit-id="${t.id}" aria-label="Edit transaction" title="Edit">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+            <button class="row-action-btn delete-btn" data-delete-id="${t.id}" aria-label="Delete transaction" title="Delete">
+              <svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0-1 13a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1L6 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </button>
+          </div>
         </div>
       </div>
     `;
@@ -697,18 +759,34 @@
      Add-transaction modal
      --------------------------------------------------------------------- */
 
-  function openModal() {
+  function openModal(txId = null) {
     els.txForm.reset();
-    els.currencySelect.value = selectedCurrency;
     clearFormErrors();
-    setFormType("expense");
+
+    const existing = txId ? transactions.find((t) => t.id === txId) : null;
+    editingId = existing ? existing.id : null;
+    els.modalTitle.textContent = existing ? "Edit transaction" : "New transaction";
+
+    if (existing) {
+      setFormType(existing.type);
+      els.currencySelect.value = getCurrency(existing);
+      els.amountInput.value = existing.amount;
+      els.dateInput.value = existing.date;
+      els.categorySelect.value = existing.category;
+      els.descriptionInput.value = existing.description;
+    } else {
+      els.currencySelect.value = selectedCurrency;
+      setFormType("expense");
+      els.dateInput.value = toISODate(new Date());
+    }
+
     updateCurrencySymbol();
-    els.dateInput.value = toISODate(new Date());
     els.modalScrim.classList.add("is-open");
     setTimeout(() => els.amountInput.focus(), 50);
   }
 
   function closeModal() {
+    editingId = null;
     els.modalScrim.classList.remove("is-open");
   }
 
@@ -720,13 +798,19 @@
     currentFormType = type;
     els.expenseTypeBtn.classList.toggle("is-active", type === "expense");
     els.incomeTypeBtn.classList.toggle("is-active", type === "income");
-    els.submitBtn.textContent = type === "income" ? "Add income" : "Add expense";
+    els.submitBtn.textContent = editingId
+      ? "Save changes"
+      : type === "income"
+        ? "Add income"
+        : "Add expense";
 
-    // Nudge category default toward Salary when switching to income
-    if (type === "income") {
-      els.categorySelect.value = "salary";
-    } else if (els.categorySelect.value === "salary") {
-      els.categorySelect.value = "food";
+    // Nudge category default toward Salary when switching to income (only for new entries)
+    if (!editingId) {
+      if (type === "income") {
+        els.categorySelect.value = "salary";
+      } else if (els.categorySelect.value === "salary") {
+        els.categorySelect.value = "food";
+      }
     }
   }
 
@@ -792,14 +876,26 @@
 
     if (!validateForm(data)) return;
 
-    const transaction = {
-      id: generateId(),
-      createdAt: Date.now(),
-      ...data,
-      amount: toCents(data.amount) / 100,
-    };
+    const normalizedAmount = toCents(data.amount) / 100;
+    let nextTransactions;
+    let toastMsg;
 
-    const nextTransactions = [...transactions, transaction];
+    if (editingId) {
+      nextTransactions = transactions.map((t) =>
+        t.id === editingId ? { ...t, ...data, amount: normalizedAmount } : t
+      );
+      toastMsg = "Transaction updated.";
+    } else {
+      const transaction = {
+        id: generateId(),
+        createdAt: Date.now(),
+        ...data,
+        amount: normalizedAmount,
+      };
+      nextTransactions = [...transactions, transaction];
+      toastMsg = `${data.type === "income" ? "Income" : "Expense"} of ${formatMoney(transaction.amount, transaction.currency)} added.`;
+    }
+
     if (!saveTransactions(nextTransactions)) {
       if (storageReady) return;
       showToast("Changes are disabled because saved data could not be read.");
@@ -808,9 +904,7 @@
     transactions = nextTransactions;
     renderAll();
     closeModal();
-    showToast(
-      `${data.type === "income" ? "Income" : "Expense"} of ${formatMoney(transaction.amount, transaction.currency)} added.`
-    );
+    showToast(toastMsg);
   }
 
   function handleBudgetSubmit(event) {
@@ -839,15 +933,16 @@
     }
   }
 
-  function handleDisplayCurrencyChange() {
-    const nextCurrency = els.displayCurrencySelect.value;
+  function handleDisplayCurrencyChange(nextCurrency) {
     if (!CURRENCIES.includes(nextCurrency)) {
-      els.displayCurrencySelect.value = selectedCurrency;
+      syncCurrencyButtons();
       showToast("Choose USD or INR.");
       return;
     }
+    if (nextCurrency === selectedCurrency) return;
 
     selectedCurrency = nextCurrency;
+    syncCurrencyButtons();
     els.currencyFilter.value = selectedCurrency;
     updateBudgetInput();
     try {
@@ -857,6 +952,37 @@
       showToast("Currency view changed, but the preference couldn't be saved.");
     }
     renderAll();
+  }
+
+  function handleImportJson(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed) || !parsed.every(isTransactionRecord)) {
+          throw new Error("Invalid backup format.");
+        }
+        const existingIds = new Set(transactions.map((t) => t.id));
+        const incoming = parsed.filter((t) => !existingIds.has(t.id));
+        if (incoming.length === 0) {
+          showToast("All transactions in that backup are already in your records.");
+          return;
+        }
+        const nextTransactions = [...transactions, ...incoming];
+        if (!saveTransactions(nextTransactions)) return;
+        transactions = nextTransactions;
+        renderAll();
+        showToast(`Imported ${incoming.length} ${incoming.length === 1 ? "transaction" : "transactions"}.`);
+      } catch (err) {
+        console.error("Import failed:", err);
+        showToast("Could not import backup — check that it's a valid Paisa JSON file.");
+      }
+    };
+    reader.readAsText(file);
   }
 
   /* ---------------------------------------------------------------------
@@ -1011,12 +1137,20 @@
     els.txForm.addEventListener("submit", handleFormSubmit);
     els.budgetForm.addEventListener("submit", handleBudgetSubmit);
     els.currencySelect.addEventListener("change", updateCurrencySymbol);
-    els.displayCurrencySelect.addEventListener("change", handleDisplayCurrencyChange);
+    els.currencyInrBtn.addEventListener("click", () => handleDisplayCurrencyChange("INR"));
+    els.currencyUsdBtn.addEventListener("click", () => handleDisplayCurrencyChange("USD"));
+    els.themeToggleBtn.addEventListener("click", toggleTheme);
+    els.mobileThemeBtn.addEventListener("click", toggleTheme);
 
-    // Delegate delete clicks from both table and card views
+    // Delegate edit & delete clicks from both table and card views
     document.addEventListener("click", (e) => {
-      const trigger = e.target.closest("[data-delete-id]");
-      if (trigger) requestDelete(trigger.getAttribute("data-delete-id"));
+      const editTrigger = e.target.closest("[data-edit-id]");
+      if (editTrigger) {
+        openModal(editTrigger.getAttribute("data-edit-id"));
+        return;
+      }
+      const deleteTrigger = e.target.closest("[data-delete-id]");
+      if (deleteTrigger) requestDelete(deleteTrigger.getAttribute("data-delete-id"));
     });
 
     els.cancelDeleteBtn.addEventListener("click", closeConfirm);
@@ -1040,6 +1174,8 @@
       els.sortSelect.value = "date-desc";
       renderTransactionList();
     });
+    els.importJsonBtn.addEventListener("click", () => els.importJsonInput.click());
+    els.importJsonInput.addEventListener("change", handleImportJson);
     els.exportCsvBtn.addEventListener("click", exportCsv);
     els.exportJsonBtn.addEventListener("click", exportJsonBackup);
 
@@ -1058,12 +1194,26 @@
     updateActiveNavigation();
     configureEmailLinks();
 
-    // Escape key closes any open overlay
+    // Keyboard shortcuts: Escape closes overlays, "n" opens New Transaction
     document.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      if (els.modalScrim.classList.contains("is-open")) closeModal();
-      if (els.confirmScrim.classList.contains("is-open")) closeConfirm();
-      if (els.sidebar.classList.contains("is-open")) closeSidebar();
+      if (e.key === "Escape") {
+        if (els.modalScrim.classList.contains("is-open")) closeModal();
+        if (els.confirmScrim.classList.contains("is-open")) closeConfirm();
+        if (els.sidebar.classList.contains("is-open")) closeSidebar();
+        return;
+      }
+      if (
+        e.key.toLowerCase() === "n" &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) &&
+        !els.modalScrim.classList.contains("is-open") &&
+        !els.confirmScrim.classList.contains("is-open")
+      ) {
+        e.preventDefault();
+        openModal();
+      }
     });
   }
 
@@ -1081,6 +1231,7 @@
   }
 
   function init() {
+    loadTheme();
     populateCategoryControls();
     loadTransactions();
     loadDisplayCurrency();

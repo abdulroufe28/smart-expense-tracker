@@ -11,8 +11,9 @@ Paisa is a lightweight, responsive expense tracker for recording income and expe
 - Switch the dashboard between USD and INR. The balance is calculated as income minus expenses in the selected currency.
 - Review category spending and the last six months of income and expenses for the selected currency.
 - Set a monthly spending limit and see progress and near-limit or over-budget notices.
-- Search, filter, sort, and delete transactions.
-- Export transaction records as CSV or download an exact JSON transaction backup.
+- Search, filter, sort, edit, and delete transactions.
+- Export transaction records as CSV or download/import an exact JSON transaction backup.
+- Switch between light and dark themes.
 - Use the responsive interface on desktop and mobile.
 
 ## Getting started
