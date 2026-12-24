@@ -115,6 +115,10 @@
             <p class="section-sub" id="todayLabel">Here's where your money stands today.</p>
           </div>
           <div class="dashboard-actions">
+            <div class="currency-segmented" role="group" aria-label="Overview timeframe">
+              <button type="button" class="currency-pill is-active" data-timeframe="all" id="timeframeAllBtn">All time</button>
+              <button type="button" class="currency-pill" data-timeframe="month" id="timeframeMonthBtn">This month</button>
+            </div>
             <div class="currency-segmented" role="group" aria-label="View currency">
               <button type="button" class="currency-pill is-active" data-currency="INR" id="currencyInrBtn">₹ INR</button>
               <button type="button" class="currency-pill" data-currency="USD" id="currencyUsdBtn">$ USD</button>
@@ -257,6 +261,13 @@
               <option value="all">All categories</option>
             </select>
 
+            <select id="monthFilter" class="select-field">
+              <option value="all">All dates</option>
+              <option value="this-month">This month</option>
+              <option value="last-month">Last month</option>
+              <option value="last-3-months">Last 3 months</option>
+            </select>
+
             <select id="sortSelect" class="select-field">
               <option value="date-desc">Newest first</option>
               <option value="date-asc">Oldest first</option>
@@ -386,7 +397,10 @@
   </div>
 
   <!-- Toast -->
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMessage"></span>
+    <button type="button" class="toast-action" id="toastUndoBtn" hidden>Undo</button>
+  </div>
 
   <script src="script.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>

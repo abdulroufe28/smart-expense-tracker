@@ -25,6 +25,9 @@
     { id: "entertainment", label: "Entertainment", color: "#be185d" },
     { id: "health", label: "Health", color: "#059669" },
     { id: "salary", label: "Salary", color: "#15803d" },
+    { id: "freelance", label: "Freelance", color: "#0284c7" },
+    { id: "investments", label: "Investments", color: "#16a34a" },
+    { id: "gift", label: "Gift / Refund", color: "#9333ea" },
     { id: "other", label: "Other", color: "#475569" },
   ];
 
@@ -42,8 +45,10 @@
   let transactions = [];
   let monthlyBudgets = { USD: 0, INR: 0 };
   let selectedCurrency = "USD";
+  let selectedTimeframe = "all";
   let storageReady = false;
   let pendingDeleteId = null;
+  let lastDeletedTransaction = null;
   let editingId = null;
   let currentFormType = "expense";
 
@@ -61,6 +66,8 @@
     expenseMeta: document.getElementById("expenseMeta"),
     totalCount: document.getElementById("totalCount"),
     totalCountMeta: document.getElementById("totalCountMeta"),
+    timeframeAllBtn: document.getElementById("timeframeAllBtn"),
+    timeframeMonthBtn: document.getElementById("timeframeMonthBtn"),
     currencyInrBtn: document.getElementById("currencyInrBtn"),
     currencyUsdBtn: document.getElementById("currencyUsdBtn"),
     themeToggleBtn: document.getElementById("themeToggleBtn"),
@@ -82,6 +89,7 @@
     typeFilter: document.getElementById("typeFilter"),
     currencyFilter: document.getElementById("currencyFilter"),
     categoryFilter: document.getElementById("categoryFilter"),
+    monthFilter: document.getElementById("monthFilter"),
     sortSelect: document.getElementById("sortSelect"),
 
     // table / cards
@@ -135,6 +143,8 @@
 
     todayLabel: document.getElementById("todayLabel"),
     toast: document.getElementById("toast"),
+    toastMessage: document.getElementById("toastMessage"),
+    toastUndoBtn: document.getElementById("toastUndoBtn"),
   };
 
   /* ---------------------------------------------------------------------
@@ -168,7 +178,7 @@
       Number.isFinite(value.amount) &&
       value.amount >= 0 &&
       Number.isSafeInteger(toCents(value.amount)) &&
-      typeof value.date === "string" &&
+      isValidISODate(value.date) &&
       typeof value.category === "string" &&
       (value.currency === undefined || CURRENCIES.includes(value.currency)) &&
       Number.isFinite(value.createdAt)
@@ -298,6 +308,17 @@
     return `${year}-${month}-${day}`;
   }
 
+  function isValidISODate(isoDate) {
+    if (typeof isoDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+    const [y, m, d] = isoDate.split("-").map(Number);
+    const parsed = new Date(y, m - 1, d);
+    return (
+      parsed.getFullYear() === y &&
+      parsed.getMonth() === m - 1 &&
+      parsed.getDate() === d
+    );
+  }
+
   function formatDate(isoDate) {
     // isoDate is "YYYY-MM-DD"; parse as local date to avoid timezone shift
     const [y, m, d] = isoDate.split("-").map(Number);
@@ -308,13 +329,27 @@
     return `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
-  function showToast(message) {
-    els.toast.textContent = message;
+  function showToast(message, options = {}) {
+    const { onUndo = null, duration = 2600 } = options;
+    els.toastMessage.textContent = message;
+    if (onUndo) {
+      els.toastUndoBtn.hidden = false;
+      els.toastUndoBtn.onclick = () => {
+        clearTimeout(showToast._timer);
+        els.toast.classList.remove("is-visible");
+        els.toastUndoBtn.hidden = true;
+        onUndo();
+      };
+    } else {
+      els.toastUndoBtn.hidden = true;
+      els.toastUndoBtn.onclick = null;
+    }
     els.toast.classList.add("is-visible");
     clearTimeout(showToast._timer);
     showToast._timer = setTimeout(() => {
       els.toast.classList.remove("is-visible");
-    }, 2600);
+      els.toastUndoBtn.hidden = true;
+    }, duration);
   }
 
   /* ---------------------------------------------------------------------
@@ -442,11 +477,33 @@
      Filtering & sorting for the transaction list
      --------------------------------------------------------------------- */
 
+  function matchesMonthRange(isoDate, range) {
+    if (range === "all") return true;
+    const [y, m] = isoDate.split("-").map(Number);
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth() + 1;
+    const diffMonths = (curYear - y) * 12 + (curMonth - m);
+
+    if (range === "this-month") return diffMonths === 0;
+    if (range === "last-month") return diffMonths === 1;
+    if (range === "last-3-months") return diffMonths >= 0 && diffMonths < 3;
+    return true;
+  }
+
+  function getOverviewTransactions() {
+    if (selectedTimeframe === "month") {
+      return transactions.filter((t) => matchesMonthRange(t.date, "this-month"));
+    }
+    return transactions;
+  }
+
   function getVisibleTransactions() {
     const query = els.searchInput.value.trim().toLowerCase();
     const typeValue = els.typeFilter.value;
     const currencyValue = els.currencyFilter.value;
     const categoryValue = els.categoryFilter.value;
+    const monthValue = els.monthFilter.value;
     const sortValue = els.sortSelect.value;
 
     let result = transactions.filter((t) => {
@@ -458,7 +515,8 @@
       const matchesType = typeValue === "all" || t.type === typeValue;
       const matchesCurrency = currencyValue === "all" || getCurrency(t) === currencyValue;
       const matchesCategory = categoryValue === "all" || t.category === categoryValue;
-      return matchesQuery && matchesType && matchesCurrency && matchesCategory;
+      const matchesMonth = matchesMonthRange(t.date, monthValue);
+      return matchesQuery && matchesType && matchesCurrency && matchesCategory && matchesMonth;
     });
 
     result = result.slice().sort((a, b) => {
@@ -483,13 +541,17 @@
      --------------------------------------------------------------------- */
 
   function renderStats() {
-    const stats = calculateStats(transactions);
+    const scoped = getOverviewTransactions();
+    const stats = calculateStats(scoped);
     const totals = stats.byCurrency[selectedCurrency];
     const balance = totals.balanceCents / 100;
+    const scopeLabel = selectedTimeframe === "month" ? "This month" : "All time";
     els.totalBalance.textContent = formatMoney(balance, selectedCurrency);
     els.totalBalance.classList.toggle("is-negative", totals.balanceCents < 0);
     els.balanceMeta.textContent =
-      totals.count === 0 ? `No ${selectedCurrency} activity yet` : "Income minus expenses";
+      totals.count === 0
+        ? `No ${selectedCurrency} activity${selectedTimeframe === "month" ? " this month" : " yet"}`
+        : `${scopeLabel} · income minus expenses`;
     els.totalIncome.textContent = formatMoney(totals.income, selectedCurrency);
     els.incomeMeta.textContent =
       `${totals.incomeCount} ${selectedCurrency} income ${totals.incomeCount === 1 ? "entry" : "entries"}`;
@@ -497,7 +559,7 @@
     els.expenseMeta.textContent =
       `${totals.expenseCount} ${selectedCurrency} expense ${totals.expenseCount === 1 ? "entry" : "entries"}`;
     els.totalCount.textContent = String(totals.count);
-    els.totalCountMeta.textContent = `${selectedCurrency} records`;
+    els.totalCountMeta.textContent = `${selectedCurrency} · ${scopeLabel.toLowerCase()}`;
   }
 
   /* ---------------------------------------------------------------------
@@ -505,13 +567,17 @@
      --------------------------------------------------------------------- */
 
   function renderCategoryBreakdown() {
-    const breakdown = calculateCategoryTotals(transactions)
+    const scoped = getOverviewTransactions();
+    const breakdown = calculateCategoryTotals(scoped)
       .filter((row) => row.totals[selectedCurrency] > 0)
       .sort((a, b) => b.percentages[selectedCurrency] - a.percentages[selectedCurrency]);
 
     if (breakdown.length === 0) {
       els.categoryBreakdown.innerHTML = "";
-      els.categoryEmpty.textContent = `No ${selectedCurrency} expenses yet.`;
+      els.categoryEmpty.textContent =
+        selectedTimeframe === "month"
+          ? `No ${selectedCurrency} expenses this month.`
+          : `No ${selectedCurrency} expenses yet.`;
       els.categoryEmpty.hidden = false;
       return;
     }
@@ -772,7 +838,7 @@
       els.currencySelect.value = getCurrency(existing);
       els.amountInput.value = existing.amount;
       els.dateInput.value = existing.date;
-      els.categorySelect.value = existing.category;
+      els.categorySelect.value = getCategory(existing.category).id;
       els.descriptionInput.value = existing.description;
     } else {
       els.currencySelect.value = selectedCurrency;
@@ -842,8 +908,8 @@
       isValid = false;
     }
 
-    if (!data.date) {
-      els.dateError.textContent = "Please choose a date.";
+    if (!isValidISODate(data.date)) {
+      els.dateError.textContent = "Please choose a valid date.";
       els.dateInput.classList.add("has-error");
       isValid = false;
     }
@@ -933,6 +999,18 @@
     }
   }
 
+  function handleTimeframeChange(nextTimeframe) {
+    if (nextTimeframe !== "all" && nextTimeframe !== "month") return;
+    if (nextTimeframe === selectedTimeframe) return;
+    selectedTimeframe = nextTimeframe;
+    els.timeframeAllBtn.classList.toggle("is-active", selectedTimeframe === "all");
+    els.timeframeMonthBtn.classList.toggle("is-active", selectedTimeframe === "month");
+    els.timeframeAllBtn.setAttribute("aria-pressed", String(selectedTimeframe === "all"));
+    els.timeframeMonthBtn.setAttribute("aria-pressed", String(selectedTimeframe === "month"));
+    renderStats();
+    renderCategoryBreakdown();
+  }
+
   function handleDisplayCurrencyChange(nextCurrency) {
     if (!CURRENCIES.includes(nextCurrency)) {
       syncCurrencyButtons();
@@ -1004,12 +1082,27 @@
 
   function confirmDelete() {
     if (!pendingDeleteId) return;
+    const removed = transactions.find((t) => t.id === pendingDeleteId);
     const nextTransactions = transactions.filter((t) => t.id !== pendingDeleteId);
     if (!saveTransactions(nextTransactions)) return;
     transactions = nextTransactions;
+    lastDeletedTransaction = removed || null;
     renderAll();
     closeConfirm();
-    showToast("Transaction deleted.");
+    showToast("Transaction deleted.", {
+      duration: 5000,
+      onUndo: () => {
+        if (!lastDeletedTransaction) return;
+        const restored = lastDeletedTransaction;
+        lastDeletedTransaction = null;
+        if (transactions.some((t) => t.id === restored.id)) return;
+        const withRestored = [...transactions, restored];
+        if (!saveTransactions(withRestored)) return;
+        transactions = withRestored;
+        renderAll();
+        showToast("Transaction restored.");
+      },
+    });
   }
 
   function downloadFile(contents, mimeType, filename) {
@@ -1137,6 +1230,8 @@
     els.txForm.addEventListener("submit", handleFormSubmit);
     els.budgetForm.addEventListener("submit", handleBudgetSubmit);
     els.currencySelect.addEventListener("change", updateCurrencySymbol);
+    els.timeframeAllBtn.addEventListener("click", () => handleTimeframeChange("all"));
+    els.timeframeMonthBtn.addEventListener("click", () => handleTimeframeChange("month"));
     els.currencyInrBtn.addEventListener("click", () => handleDisplayCurrencyChange("INR"));
     els.currencyUsdBtn.addEventListener("click", () => handleDisplayCurrencyChange("USD"));
     els.themeToggleBtn.addEventListener("click", toggleTheme);
@@ -1164,13 +1259,15 @@
     els.typeFilter.addEventListener("change", renderTransactionList);
     els.currencyFilter.addEventListener("change", renderTransactionList);
     els.categoryFilter.addEventListener("change", renderTransactionList);
+    els.monthFilter.addEventListener("change", renderTransactionList);
     els.sortSelect.addEventListener("change", renderTransactionList);
 
     els.resetFiltersBtn.addEventListener("click", () => {
       els.searchInput.value = "";
       els.typeFilter.value = "all";
-      els.currencyFilter.value = selectedCurrency;
+      els.currencyFilter.value = "all";
       els.categoryFilter.value = "all";
+      els.monthFilter.value = "all";
       els.sortSelect.value = "date-desc";
       renderTransactionList();
     });
