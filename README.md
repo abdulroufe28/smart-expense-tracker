@@ -14,6 +14,20 @@ Paisa is a lightweight, privacy-first expense tracker for recording income and e
 - **Built for INR and USD** — each transaction keeps its own currency, with Indian number formatting (₹1,91,150) and a one-tap dashboard switch. Paisa does not convert between currencies, so your totals are never distorted by an exchange rate.
 - **No build step** — plain HTML, CSS and JavaScript. Clone it, open it, ship it.
 
+## Screenshots
+
+**Desktop — light mode**
+
+![Paisa overview in light mode on desktop](docs/01-desktop-light-overview.png)
+
+**Desktop — dark mode**
+
+![Paisa overview in dark mode on desktop](docs/03-desktop-dark-overview.png)
+
+**Mobile — dark mode**
+
+<img src="docs/04-mobile-dark.png" alt="Paisa on mobile in dark mode" width="320">
+
 ## Features
 
 - Record income and expenses with a description, category, date, amount, and currency.
