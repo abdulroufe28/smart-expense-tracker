@@ -1,8 +1,32 @@
-# Paisa - Personal Expense Tracker
+# Paisa — Personal Expense Tracker
 
-Paisa is a lightweight, responsive expense tracker for recording income and expenses, reviewing spending, and keeping a monthly budget. It runs in the browser with no account or backend.
+**Know where your money stands — without giving your money data to anyone.**
 
-**Live app:** [Open Paisa](https://paisa-expense-tracker-ashy.vercel.app/)
+Paisa is a lightweight, privacy-first expense tracker for recording income and expenses, reviewing spending by category, and keeping a monthly budget. It runs entirely in your browser: no account, no backend, no sign-up. Your records stay on your device.
+
+**[▶ Open the live app](https://paisa-expense-tracker-ashy.vercel.app/)**
+
+![Paisa dashboard showing balance, income, expenses, spending by category, a six-month income vs. expenses chart, and monthly budgets](docs/paisa-demo.gif)
+
+## Why Paisa?
+
+- **Private by design** — transactions and budgets live in your browser's local storage. They are never uploaded or synchronised.
+- **Built for INR and USD** — each transaction keeps its own currency, with Indian number formatting (₹1,91,150) and a one-tap dashboard switch. Paisa does not convert between currencies, so your totals are never distorted by an exchange rate.
+- **No build step** — plain HTML, CSS and JavaScript. Clone it, open it, ship it.
+
+## Screenshots
+
+**Desktop — light mode**
+
+![Paisa overview in light mode on desktop](docs/01-desktop-light-overview.png)
+
+**Desktop — dark mode**
+
+![Paisa overview in dark mode on desktop](docs/03-desktop-dark-overview.png)
+
+**Mobile — dark mode**
+
+<img src="docs/04-mobile-dark.png" alt="Paisa on mobile in dark mode" width="320">
 
 ## Features
 
